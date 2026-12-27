@@ -23,6 +23,19 @@ This milestone is an experiment, not a launch, production service or claim of su
 
 Why English → Hindi first: it gives us a concrete baseline and lets us inspect translation and pronunciation before expanding to Indian-language pairs. It does not mean Hindi is the only launch language.
 
+## 2A. Selected starter sample
+
+For the first run, use **Tears of Steel** by the Blender Foundation, a live-action/CGI short film released under **Creative Commons Attribution 3.0 (CC BY 3.0)**. The film's source page and Wikimedia Commons record identify the licence and attribution.
+
+- **Suggested excerpt:** 00:23–00:45 (22 seconds). This contains a short English conversation between two characters, suitable for testing Hindi translation, line timing and assigning two distinct generic test voices.
+- **Source/clip page:** [Tears of Steel — make a clip](https://invisiblenetwork.tv/title/title_000003). The page offers browser-based clipping up to 60 seconds and displays the film's credit/licence.
+- **Licence evidence:** [Blender Foundation's film information](https://mango.blender.org/about/) and [Wikimedia Commons source file](https://commons.wikimedia.org/wiki/File:Tears_of_Steel_1080p.webm).
+- **Transcript/timing reference:** [Tears of Steel transcript](https://invisiblenetwork.tv/title/title_000003/transcript) and [English subtitle file](https://commons.wikimedia.org/wiki/TimedText:Tears_of_Steel_1080p.webm.en.srt).
+
+Required attribution if the clip or a derivative is shared: **“Tears of Steel” — © Blender Foundation, licensed under CC BY 3.0. Changes made: excerpted and dubbed into Hindi.** Include a link to the source and the licence, and do not imply Blender Foundation endorses JANGMI.
+
+This is a suitable licensed sample, not a blanket permission to use unrelated commercial movie clips. If the clipper is unavailable on the phone, use the Commons source page and choose a smaller available resolution rather than downloading the 4K original.
+
 ## 3. Required processing stages
 
 1. **Source validation:** Confirm permission/license, source format, duration and frame properties.
