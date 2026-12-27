@@ -45,7 +45,7 @@ See [Competitor Research & Product Strategy](docs/COMPETITOR_RESEARCH.md) and [J
 
 ## Prototype scope
 
-1. Establish the web application foundation.
+1. Establish and validate the web application foundation.
 2. Build a simple, mobile-friendly experience.
 3. Add an authorized local-video prototype workflow.
 4. Test speech recognition, speaker detection, translation, voice generation, audio mixing, and synchronization on short clips.
@@ -61,12 +61,12 @@ Start with free tools and free tiers wherever practical. No paid service, subscr
 The initial architecture and service boundaries are documented in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 Repository scaffold:
-- `apps/web/` — planned Next.js + TypeScript web application.
+- `apps/web/` — initial Next.js + TypeScript web application with homepage and Watch, Live Dub, and Studio preview routes.
 - `services/api/` — planned FastAPI backend.
 - `services/worker/` — planned asynchronous media worker.
 - `packages/contracts/` — shared API contract guidance.
 
-These are architecture/scaffold documents, not implemented runtime services. Existing static HTML pages remain in place during the migration.
+The web app is now scaffolded, but its preview routes are not connected to real streaming, dubbing, upload, or export services. The API, worker, database, and media pipeline remain planned. Existing static HTML pages remain in place during the migration.
 
 ## SEO
 
@@ -74,4 +74,4 @@ See [SEO Strategy & Implementation Plan](docs/SEO_STRATEGY.md). SEO is part of t
 
 ## Project status
 
-Architecture documented and service folders scaffolded. The web app, API runtime, database, worker, dubbing pipeline, content catalogue, and production playback system are not implemented yet.
+Architecture documented; initial web app runtime scaffolded. The API runtime, database, worker, dubbing pipeline, content catalogue, and production playback system are not implemented yet.
