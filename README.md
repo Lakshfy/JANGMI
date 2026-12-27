@@ -56,10 +56,22 @@ See [Competitor Research & Product Strategy](docs/COMPETITOR_RESEARCH.md) and [J
 
 Start with free tools and free tiers wherever practical. No paid service, subscription, or infrastructure commitment should be made without explicit approval.
 
+## Application architecture
+
+The initial architecture and service boundaries are documented in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+Repository scaffold:
+- `apps/web/` — planned Next.js + TypeScript web application.
+- `services/api/` — planned FastAPI backend.
+- `services/worker/` — planned asynchronous media worker.
+- `packages/contracts/` — shared API contract guidance.
+
+These are architecture/scaffold documents, not implemented runtime services. Existing static HTML pages remain in place during the migration.
+
 ## SEO
 
 See [SEO Strategy & Implementation Plan](docs/SEO_STRATEGY.md). SEO is part of the platform foundation; indexing, canonical URLs, sitemap submission, and webmaster verification depend on confirming the production domain and publishing real public content.
 
 ## Project status
 
-Early planning and repository setup. No dubbing pipeline, content catalogue, or production playback system is implemented yet.
+Architecture documented and service folders scaffolded. The web app, API runtime, database, worker, dubbing pipeline, content catalogue, and production playback system are not implemented yet.
