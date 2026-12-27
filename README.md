@@ -56,6 +56,10 @@ See [Competitor Research & Product Strategy](docs/COMPETITOR_RESEARCH.md) and [J
 
 Start with free tools and free tiers wherever practical. No paid service, subscription, or infrastructure commitment should be made without explicit approval.
 
+## SEO
+
+See [SEO Strategy & Implementation Plan](docs/SEO_STRATEGY.md). SEO is part of the platform foundation; indexing, canonical URLs, sitemap submission, and webmaster verification depend on confirming the production domain and publishing real public content.
+
 ## Project status
 
 Early planning and repository setup. No dubbing pipeline, content catalogue, or production playback system is implemented yet.
