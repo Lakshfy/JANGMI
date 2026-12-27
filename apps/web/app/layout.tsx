@@ -10,7 +10,6 @@ export const metadata: Metadata = {
   description:
     "Discover a more connected way to experience stories across languages. Watch, explore Live Dub, and create with JANGMI.",
   applicationName: "JANGMI",
-  metadataBase: new URL("https://example.com"),
   openGraph: {
     title: "JANGMI — Same movie. Same voices. Every language.",
     description: "Stories should sound like home, in every language.",
