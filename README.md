@@ -35,6 +35,14 @@ The prototype may process local files that users own or are authorized to use. T
 
 Voice cloning or identity preservation requires appropriate authorization and safeguards against impersonation and abuse.
 
+## Product experiences
+
+- **JANGMI Watch:** a future licensed movie and series catalogue.
+- **JANGMI Live Dub:** real-time dubbing for supported and permitted external playback paths; compatibility is not universal.
+- **JANGMI Studio:** creator and business localization for authorized content.
+
+See [Competitor Research & Product Strategy](docs/COMPETITOR_RESEARCH.md) and [JANGMI Live Dub Product Requirements](docs/LIVE_DUB_PRODUCT_REQUIREMENTS.md) for the research baseline and detailed requirements. These are plans, not implemented features.
+
 ## Prototype scope
 
 1. Establish the web application foundation.
