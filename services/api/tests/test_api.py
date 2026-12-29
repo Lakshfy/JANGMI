@@ -136,3 +136,32 @@ def test_postgres_repository_reads_seeded_demo_rows(monkeypatch):
     assert "Hindi" in monsoon["audio_languages"]
     assert "English" in monsoon["audio_languages"]
     assert get_title("neon-seoul")["name"] == "Neon Seoul"
+
+
+def test_studio_routes_reject_anonymous_users():
+    response = client.get("/api/v1/studio/projects")
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Authentication required"
+
+
+def test_studio_does_not_trust_client_supplied_user_id():
+    response = client.get(
+        "/api/v1/studio/projects",
+        headers={"X-User-ID": "20000000-0000-4000-8000-000000000001"},
+    )
+    assert response.status_code == 401
+
+
+def test_studio_project_requires_authorization_and_processing_consent():
+    from app.studio_schemas import ProjectCreate
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError):
+        ProjectCreate(
+            name="My film",
+            source_language_code="en",
+            target_language_codes=["hi"],
+            source_authorized=False,
+            authorization_basis="I have the right to process this.",
+            processing_consent=True,
+        )
