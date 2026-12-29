@@ -142,3 +142,19 @@ def cancel_job(job_id: UUID, owner_user_id: UUID) -> dict | None:
             {"job_id": job_id, "owner_user_id": owner_user_id},
         ).mappings().first()
     return dict(row) if row else None
+
+
+VALIDATE_LANGUAGES = text("""
+    SELECT COUNT(*) = :expected_count
+    FROM languages
+    WHERE code = ANY(:codes)
+""")
+
+
+def languages_exist(codes: list[str]) -> bool:
+    normalized = list(dict.fromkeys(codes))
+    with get_engine().connect() as connection:
+        return bool(connection.execute(
+            VALIDATE_LANGUAGES,
+            {"codes": normalized, "expected_count": len(normalized)},
+        ).scalar_one())
