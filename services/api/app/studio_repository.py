@@ -260,7 +260,7 @@ SET_ASSET_UPLOADING = text("""
 
 SET_ASSET_VALIDATED = text("""
     UPDATE studio_assets a
-    SET byte_size = :actual_size, asset_status = 'validated'
+    SET storage_key = :final_storage_key, byte_size = :actual_size, asset_status = 'validated'
     FROM studio_projects p
     WHERE a.id = :asset_id
       AND a.project_id = :project_id
