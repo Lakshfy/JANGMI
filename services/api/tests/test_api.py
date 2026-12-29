@@ -44,3 +44,36 @@ def test_concept_never_passes_playback_rights_gate():
         audio_language="Hindi",
         platform="jangmi-watch",
     ) is False
+
+
+
+def test_translated_audio_requires_explicit_dubbing_rights():
+    from copy import deepcopy
+    from datetime import date
+
+    licensed = deepcopy(CATALOGUE[0])
+    licensed["status"] = "published"
+    licensed["rights"] = {
+        "distribution_allowed": True,
+        "dubbing_allowed": False,
+        "territories": ["IN"],
+        "audio_languages": ["Hindi", "English"],
+        "dub_languages": ["Hindi"],
+        "platforms": ["jangmi-watch"],
+        "start_date": "2026-01-01",
+        "end_date": "2027-12-31",
+    }
+    assert is_playback_allowed(
+        licensed, territory="IN", audio_language="English",
+        platform="jangmi-watch", today=date(2026, 12, 29)
+    ) is True
+    assert is_playback_allowed(
+        licensed, territory="IN", audio_language="Hindi",
+        platform="jangmi-watch", today=date(2026, 12, 29)
+    ) is False
+
+    licensed["rights"]["dubbing_allowed"] = True
+    assert is_playback_allowed(
+        licensed, territory="IN", audio_language="Hindi",
+        platform="jangmi-watch", today=date(2026, 12, 29)
+    ) is True
