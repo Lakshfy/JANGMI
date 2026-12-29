@@ -123,4 +123,7 @@ def test_postgres_repository_reads_seeded_demo_rows():
     assert len(items) == 6
     assert all(item["status"] == "concept" for item in items)
     assert all(item["ready_audio_languages"] == [] for item in items)
+    monsoon = next(item for item in items if item["slug"] == "beyond-the-monsoon")
+    assert "Hindi" in monsoon["audio_languages"]
+    assert "English" in monsoon["audio_languages"]
     assert get_title("neon-seoul")["name"] == "Neon Seoul"
