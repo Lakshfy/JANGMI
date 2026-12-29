@@ -77,3 +77,34 @@ def test_translated_audio_requires_explicit_dubbing_rights():
         licensed, territory="IN", audio_language="Hindi",
         platform="jangmi-watch", today=date(2026, 12, 29)
     ) is True
+
+
+
+def test_health_identifies_demo_mode():
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.json()["catalogue_mode"] == "demo"
+    assert response.json()["database"] == "not_configured"
+
+
+def test_configured_database_failure_is_not_hidden(monkeypatch):
+    import app.main as api_main
+
+    monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://placeholder")
+    monkeypatch.setattr(api_main, "check_database", lambda: (_ for _ in ()).throw(RuntimeError()))
+    response = client.get("/health")
+    assert response.status_code == 503
+    assert response.json()["catalogue_mode"] == "database"
+    assert response.json()["database"] == "unavailable"
+
+
+def test_database_catalogue_repository_is_used_when_configured(monkeypatch):
+    import app.main as api_main
+
+    monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://placeholder")
+    expected = [{"slug": "persisted-title", "name": "Persisted title"}]
+    monkeypatch.setattr(api_main.repository, "list_titles", lambda **kwargs: expected)
+    response = client.get("/api/v1/catalogue", params={"language": "Hindi"})
+    assert response.status_code == 200
+    assert response.json()["catalogue_mode"] == "database"
+    assert response.json()["items"] == expected
