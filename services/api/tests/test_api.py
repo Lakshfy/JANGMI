@@ -215,10 +215,17 @@ def test_studio_project_persistence_is_owner_scoped_in_postgres(monkeypatch):
     assert len(list_projects(owner)) == 1
     assert list_projects(other) == []
 
-    # No validated uploaded asset exists, so no job can be queued.
+    # Preparing metadata does not mean bytes were uploaded or validated.
+    from app.studio_repository import create_upload_asset
+    asset = create_upload_asset(project["id"], owner, {
+        "original_filename": "sample.mp4",
+        "content_type": "video/mp4",
+        "byte_size": 4096,
+    })
+    assert asset["asset_status"] == "pending"
     job = create_job(project["id"], owner, {
         "target_language_code": "hi",
-        "source_asset_id": uuid4(),
+        "source_asset_id": asset["id"],
     })
     assert job is None
 
