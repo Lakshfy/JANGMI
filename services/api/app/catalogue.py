@@ -120,6 +120,13 @@ def is_playback_allowed(
             territory in grant.get("territories", []),
             audio_language in grant.get("audio_languages", []),
             platform in grant.get("platforms", []),
+            (
+                audio_language == title.get("original_language")
+                or (
+                    grant.get("dubbing_allowed") is True
+                    and audio_language in grant.get("dub_languages", [])
+                )
+            ),
         ]
     )
 
