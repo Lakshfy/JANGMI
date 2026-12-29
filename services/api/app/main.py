@@ -383,6 +383,12 @@ def complete_studio_upload(
         if validated is None:
             backend.delete_object(key=final_storage_key)
             raise HTTPException(status_code=409, detail="Asset state changed during verification")
+        try:
+            backend.delete_object(key=asset["storage_key"])
+        except Exception:
+            # The database now points only to the immutable verified copy.
+            # A later lifecycle cleanup can remove an orphaned temporary object.
+            pass
         return {
             **validated,
             "full_media_validation_pending": True,
