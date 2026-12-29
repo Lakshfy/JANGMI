@@ -37,12 +37,12 @@ LIST_SQL = text("""
       ON original_language.code = t.original_language_code
     WHERE t.lifecycle_status IN ('concept', 'published')
       AND (
-        :search IS NULL
-        OR t.title_name ILIKE :search_pattern
+        CAST(:search AS TEXT) IS NULL
+        OR t.title_name ILIKE CAST(:search_pattern AS TEXT)
         OR COALESCE(t.synopsis, '') ILIKE :search_pattern
       )
       AND (
-        :genre IS NULL
+        CAST(:genre AS TEXT) IS NULL
         OR EXISTS (
             SELECT 1
             FROM title_genres tg
@@ -52,7 +52,7 @@ LIST_SQL = text("""
         OR LOWER(t.content_type) = LOWER(:genre)
       )
       AND (
-        :language IS NULL
+        CAST(:language AS TEXT) IS NULL
         OR EXISTS (
             SELECT 1
             FROM title_audio_tracks language_tracks
