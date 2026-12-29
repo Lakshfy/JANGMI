@@ -221,3 +221,45 @@ def test_studio_project_persistence_is_owner_scoped_in_postgres(monkeypatch):
         "source_asset_id": uuid4(),
     })
     assert job is None
+
+
+def test_upload_prepare_schema_rejects_unsupported_and_mismatched_files():
+    from pydantic import ValidationError
+    from app.asset_schemas import UploadPrepare
+
+    valid = UploadPrepare(
+        filename="folder\\movie.mp4",
+        content_type="video/mp4",
+        byte_size=1024,
+    )
+    assert valid.filename == "movie.mp4"
+
+    with pytest.raises(ValidationError):
+        UploadPrepare(filename="movie.exe", content_type="video/mp4", byte_size=1024)
+
+    with pytest.raises(ValidationError):
+        UploadPrepare(filename="movie.mp4", content_type="video/webm", byte_size=1024)
+
+
+def test_upload_prepare_schema_enforces_size_limit():
+    from pydantic import ValidationError
+    from app.asset_schemas import UploadPrepare, MAX_VIDEO_BYTES
+
+    with pytest.raises(ValidationError):
+        UploadPrepare(
+            filename="oversized.mp4",
+            content_type="video/mp4",
+            byte_size=MAX_VIDEO_BYTES + 1,
+        )
+
+
+def test_upload_prepare_route_rejects_anonymous_users():
+    response = client.post(
+        "/api/v1/studio/projects/40000000-0000-4000-8000-000000000001/assets/prepare",
+        json={
+            "filename": "movie.mp4",
+            "content_type": "video/mp4",
+            "byte_size": 1024,
+        },
+    )
+    assert response.status_code == 401
