@@ -12,7 +12,7 @@ def test_r2_signed_upload_binds_exact_size(monkeypatch):
             captured.update(operation=operation, params=Params, expires=ExpiresIn, method=HttpMethod)
             return "https://storage.invalid/signed"
 
-    monkeypatch.setattr(storage.boto3, "client", lambda **kwargs: FakeS3())
+    monkeypatch.setattr(storage.boto3, "client", lambda *args, **kwargs: FakeS3())
     backend = storage.R2StorageBackend(
         account_id="account", access_key_id="key",
         secret_access_key="secret", bucket="private-media",
