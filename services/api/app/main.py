@@ -321,7 +321,7 @@ def create_studio_upload_target(
             key=storage_key,
             content_type=asset["content_type"],
             max_bytes=asset["byte_size"],
-            expires_in_seconds=300,
+            expires_in_seconds=900,
         )
         updated = studio_repository.set_asset_uploading(
             asset_id, project_id, user_id, storage_key
