@@ -42,6 +42,10 @@ Leave \`DATABASE_URL\` unset to use the clearly labelled in-memory demo catalogu
 - The SQL playback function \`jangmi_can_play_title\` fails closed unless the title, ready track, active license/grant, date window, territory, language and platform all match. Dub tracks require explicit dubbing permission.
 - Public catalogue endpoints return metadata only. They do not authorize playback or expose private contract details.
 
+## Studio backend
+
+See [STUDIO.md](STUDIO.md). Migration `migrations/002_studio_projects_jobs.sql` adds private creator projects, source/output asset metadata, dubbing jobs and job events. The API includes owner-scoped project/job routes. These routes require a trusted authentication integration to set `request.state.user_id`; client-supplied user ID headers are not trusted. Until sign-in is integrated, Studio routes return 401. A project must record source authorization and processing consent. A job cannot be queued until a validated source video asset exists. Upload storage and the worker are not implemented yet; no fake progress is generated.
+
 ## Current limitations
 
 - The six demo catalogue records are fictional interface concepts.
