@@ -81,3 +81,24 @@ Do not enable public bucket access or a public custom domain for source files.
 Set `STORAGE_BACKEND=r2` and the four R2 environment secrets only after
 the account, bucket, region/data location and budget are approved. No bucket,
 credentials or billing are created by this repository change.
+
+
+## Full media validation worker foundation
+
+`app/media_validation.py` adds a worker-side ffprobe validation function.
+It inspects the actual quarantined file on a trusted local worker path; it
+does not trust filename extensions or browser-supplied metadata. It enforces
+the 2 GiB file limit, a four-hour duration limit, a maximum 7680×4320 video
+resolution, and requires at least one video and one audio stream with codec
+metadata. It invokes ffprobe without a shell and applies a 30-second timeout.
+
+The function returns observed duration, dimensions and codecs for later
+persistence and processing decisions. Unit tests mock ffprobe output and cover
+malformed media, missing streams, oversized duration/resolution, missing files
+and timeouts. The worker image must install a maintained FFmpeg/ffprobe build
+before this function can run in deployment.
+
+This is validation groundwork only: no worker downloads R2 objects, scans for
+malware, persists probe metadata, or changes an asset to `ready` yet. The
+upload completion endpoint still leaves assets in `validated`, and dubbing
+jobs still require `ready` assets.
