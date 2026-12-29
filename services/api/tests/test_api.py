@@ -33,7 +33,7 @@ def test_catalogue_lists_concepts_as_metadata_only():
 
 
 def test_catalogue_filters_by_language_and_genre():
-    response = client.get("/api/v1/catalogue", params={"language": "Hindi", "genre": "Animation"})
+    response = client.get("/api/v1/catalogue", params={"language": "Kannada", "genre": "Animation"})
     assert response.status_code == 200
     items = response.json()["items"]
     assert len(items) == 1
@@ -72,18 +72,20 @@ def test_translated_audio_requires_explicit_dubbing_rights():
         "start_date": "2026-01-01",
         "end_date": "2027-12-31",
     }
-    assert is_playback_allowed(
-        licensed, territory="IN", audio_language="English",
-        platform="jangmi-watch", today=date(2026, 12, 29)
-    ) is True
+    # The original Hindi audio is allowed without dubbing permission.
     assert is_playback_allowed(
         licensed, territory="IN", audio_language="Hindi",
+        platform="jangmi-watch", today=date(2026, 12, 29)
+    ) is True
+    # English is dubbed audio here, so explicit dubbing permission is required.
+    assert is_playback_allowed(
+        licensed, territory="IN", audio_language="English",
         platform="jangmi-watch", today=date(2026, 12, 29)
     ) is False
 
     licensed["rights"]["dubbing_allowed"] = True
     assert is_playback_allowed(
-        licensed, territory="IN", audio_language="Hindi",
+        licensed, territory="IN", audio_language="English",
         platform="jangmi-watch", today=date(2026, 12, 29)
     ) is True
 
