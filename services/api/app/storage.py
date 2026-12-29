@@ -143,7 +143,7 @@ class R2StorageBackend:
             CopySource={"Bucket": self.bucket, "Key": source_key},
             MetadataDirective="COPY",
         )
-        self.client.delete_object(Bucket=self.bucket, Key=source_key)
+
 
 
 def get_storage_backend() -> StorageBackend:
