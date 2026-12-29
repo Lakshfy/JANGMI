@@ -1,7 +1,5 @@
 """Validated metadata contract for a future private video upload."""
 from pathlib import PurePosixPath
-import re
-
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 MAX_VIDEO_BYTES = 2 * 1024 * 1024 * 1024
@@ -43,14 +41,3 @@ class UploadPrepare(BaseModel):
         if expected is None or self.content_type != expected:
             raise ValueError("Supported video types are MP4, WebM, MOV and MKV")
         return self
-
-
-class UploadAssetPublic(BaseModel):
-    id: str
-    project_id: str
-    original_filename: str
-    content_type: str
-    byte_size: int
-    asset_status: str
-    upload_enabled: bool
-    message: str
