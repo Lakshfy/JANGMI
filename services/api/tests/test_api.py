@@ -1,9 +1,18 @@
+import os
+
+import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
 from app.catalogue import CATALOGUE, is_playback_allowed
 
 client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def default_to_demo_mode(monkeypatch):
+    """Keep unit tests isolated; the integration test opts into PostgreSQL."""
+    monkeypatch.delenv("DATABASE_URL", raising=False)
 
 
 def test_health():
@@ -112,12 +121,12 @@ def test_database_catalogue_repository_is_used_when_configured(monkeypatch):
 
 
 def test_postgres_repository_reads_seeded_demo_rows():
-    import os
-    import pytest
     from app.repository import list_titles, get_title
 
-    if os.getenv("JANGMI_TEST_DATABASE") != "1":
+    test_database_url = os.getenv("JANGMI_TEST_DATABASE_URL")
+    if os.getenv("JANGMI_TEST_DATABASE") != "1" or not test_database_url:
         pytest.skip("PostgreSQL integration test runs in the API CI workflow")
+    os.environ["DATABASE_URL"] = test_database_url
 
     items = list_titles(search=None, genre=None, language=None)
     assert len(items) == 6
