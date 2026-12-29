@@ -1,18 +1,21 @@
-"""JANGMI API — initial FastAPI foundation."""
+"""JANGMI API — demo and optional PostgreSQL catalogue modes."""
 import os
 from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from .catalogue import CATALOGUE, public_title
+from .database import check_database, database_configured
+from . import repository
 
 app = FastAPI(
     title="JANGMI API",
-    version="0.1.0",
+    version="0.2.0",
     description=(
-        "Initial API foundation. Catalogue records are fictional concepts; "
-        "streaming, accounts and dubbing are not enabled."
+        "Catalogue metadata API. Demo mode uses fictional concepts; "
+        "PostgreSQL mode reads persisted metadata. Playback is not enabled."
     ),
 )
 
@@ -41,7 +44,34 @@ async def request_id_middleware(request: Request, call_next):
 
 @app.get("/health", tags=["system"])
 def health():
-    return {"status": "ok", "service": "jangmi-api", "version": app.version}
+    if not database_configured():
+        return {
+            "status": "ok",
+            "service": "jangmi-api",
+            "version": app.version,
+            "catalogue_mode": "demo",
+            "database": "not_configured",
+        }
+    try:
+        check_database()
+    except Exception:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "status": "unavailable",
+                "service": "jangmi-api",
+                "version": app.version,
+                "catalogue_mode": "database",
+                "database": "unavailable",
+            },
+        )
+    return {
+        "status": "ok",
+        "service": "jangmi-api",
+        "version": app.version,
+        "catalogue_mode": "database",
+        "database": "connected",
+    }
 
 
 @app.get("/api/v1/catalogue", tags=["catalogue"])
@@ -50,7 +80,19 @@ def list_catalogue(
     genre: str | None = Query(default=None, max_length=50),
     language: str | None = Query(default=None, max_length=50),
 ):
-    """List public catalogue metadata; optional filters are case-insensitive."""
+    """List public metadata only; this endpoint does not grant playback."""
+    if database_configured():
+        try:
+            items = repository.list_titles(search=search, genre=genre, language=language)
+        except Exception:
+            raise HTTPException(status_code=503, detail="Catalogue database unavailable")
+        return {
+            "items": items,
+            "total": len(items),
+            "catalogue_mode": "database",
+            "playback_enabled": False,
+        }
+
     items = [public_title(item) for item in CATALOGUE]
     if search:
         term = search.casefold()
@@ -67,12 +109,26 @@ def list_catalogue(
             item for item in items
             if language.casefold() in {value.casefold() for value in item["audio_languages"]}
         ]
-    return {"items": items, "total": len(items), "catalogue_mode": "demo"}
+    return {
+        "items": items,
+        "total": len(items),
+        "catalogue_mode": "demo",
+        "playback_enabled": False,
+    }
 
 
 @app.get("/api/v1/catalogue/{slug}", tags=["catalogue"])
 def get_catalogue_title(slug: str):
-    """Get one public title record. This endpoint does not authorize playback."""
+    """Get public title metadata. It does not authorize or start playback."""
+    if database_configured():
+        try:
+            title = repository.get_title(slug)
+        except Exception:
+            raise HTTPException(status_code=503, detail="Catalogue database unavailable")
+        if title is None:
+            raise HTTPException(status_code=404, detail="Catalogue title not found")
+        return title
+
     title = next((item for item in CATALOGUE if item["slug"] == slug), None)
     if title is None:
         raise HTTPException(status_code=404, detail="Catalogue title not found")
