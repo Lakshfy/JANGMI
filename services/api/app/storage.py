@@ -43,6 +43,7 @@ class StorageBackend(Protocol):
                              max_bytes: int, expires_in_seconds: int) -> UploadTarget: ...
     def inspect_object(self, *, key: str) -> StoredObject | None: ...
     def delete_object(self, *, key: str) -> None: ...
+    def promote_object(self, *, source_key: str, destination_key: str) -> None: ...
 
 
 class DisabledStorageBackend:
@@ -51,6 +52,8 @@ class DisabledStorageBackend:
     def inspect_object(self, *, key: str) -> StoredObject | None:
         raise StorageNotConfigured("Private media storage is not configured")
     def delete_object(self, *, key: str) -> None:
+        raise StorageNotConfigured("Private media storage is not configured")
+    def promote_object(self, *, source_key: str, destination_key: str) -> None:
         raise StorageNotConfigured("Private media storage is not configured")
 
 
@@ -143,3 +146,16 @@ def get_storage_backend() -> StorageBackend:
     if not all(required.values()):
         raise StorageNotConfigured("R2 is selected but its required credentials are incomplete")
     return R2StorageBackend(**required)
+
+
+    def promote_object(self, *, source_key: str, destination_key: str) -> None:
+        for key in (source_key, destination_key):
+            if not key.startswith("studio/") or ".." in key.split("/"):
+                raise ValueError("Storage key is outside the Studio namespace")
+        self.client.copy_object(
+            Bucket=self.bucket,
+            Key=destination_key,
+            CopySource={"Bucket": self.bucket, "Key": source_key},
+            MetadataDirective="COPY",
+        )
+        self.client.delete_object(Bucket=self.bucket, Key=source_key)
