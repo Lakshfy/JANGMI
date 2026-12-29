@@ -371,10 +371,17 @@ def complete_studio_upload(
                 asset_id, project_id, user_id, asset["storage_key"]
             )
             raise HTTPException(status_code=422, detail="Uploaded file size or type does not match its declaration")
+        final_storage_key = f"studio/{user_id}/{project_id}/{asset_id}/verified-{uuid4().hex}"
+        backend.promote_object(
+            source_key=asset["storage_key"],
+            destination_key=final_storage_key,
+        )
         validated = studio_repository.mark_asset_validated(
-            asset_id, project_id, user_id, asset["storage_key"], stored.byte_size
+            asset_id, project_id, user_id, asset["storage_key"],
+            final_storage_key, stored.byte_size
         )
         if validated is None:
+            backend.delete_object(key=final_storage_key)
             raise HTTPException(status_code=409, detail="Asset state changed during verification")
         return {
             **validated,
