@@ -54,7 +54,7 @@ short expiry, object-key ownership, content/size verification and deletion.
 ## Cloudflare R2 adapter (not activated)
 
 The S3-compatible adapter in `app/storage.py` supports Cloudflare R2 using
-short-lived (5-minute) signed PUT URLs. The signed request binds the declared
+short-lived (15-minute) signed PUT URLs. The signed request binds the declared
 content type and exact declared byte size. The object is written directly to
 the private bucket, not proxied through the API.
 
