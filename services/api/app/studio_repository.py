@@ -307,13 +307,14 @@ def set_asset_uploading(asset_id: UUID, project_id: UUID,
 
 
 def mark_asset_validated(asset_id: UUID, project_id: UUID, owner_user_id: UUID,
-                         storage_key: str, actual_size: int) -> dict | None:
+                         storage_key: str, final_storage_key: str, actual_size: int) -> dict | None:
     with get_engine().begin() as connection:
         row = connection.execute(SET_ASSET_VALIDATED, {
             "asset_id": asset_id,
             "project_id": project_id,
             "owner_user_id": owner_user_id,
             "storage_key": storage_key,
+            "final_storage_key": final_storage_key,
             "actual_size": actual_size,
         }).mappings().first()
     return dict(row) if row else None
