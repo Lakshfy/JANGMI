@@ -59,6 +59,14 @@ CREATE_JOB = text("""
               progress_percent, attempt_count, created_at, updated_at
 """)
 
+INSERT_JOB_EVENT = text("""
+    INSERT INTO dubbing_job_events (
+        id, job_id, event_type, from_status, to_status, progress_percent, safe_message
+    ) VALUES (
+        :id, :job_id, :event_type, :from_status, :to_status, :progress_percent, :safe_message
+    )
+""")
+
 GET_JOB = text("""
     SELECT j.id, j.project_id, j.target_language_code, j.job_status,
            j.progress_percent, j.attempt_count, j.created_at, j.updated_at
@@ -123,6 +131,16 @@ def create_job(project_id: UUID, owner_user_id: UUID, data: dict) -> dict | None
     }
     with get_engine().begin() as connection:
         row = connection.execute(CREATE_JOB, params).mappings().first()
+        if row:
+            connection.execute(INSERT_JOB_EVENT, {
+                "id": uuid4(),
+                "job_id": row["id"],
+                "event_type": "created",
+                "from_status": None,
+                "to_status": "queued",
+                "progress_percent": 0,
+                "safe_message": "Dubbing job created and awaiting a worker.",
+            })
     return dict(row) if row else None
 
 
@@ -137,10 +155,26 @@ def get_job(job_id: UUID, owner_user_id: UUID) -> dict | None:
 
 def cancel_job(job_id: UUID, owner_user_id: UUID) -> dict | None:
     with get_engine().begin() as connection:
+        before = connection.execute(
+            GET_JOB,
+            {"job_id": job_id, "owner_user_id": owner_user_id},
+        ).mappings().first()
+        if not before:
+            return None
         row = connection.execute(
             CANCEL_JOB,
             {"job_id": job_id, "owner_user_id": owner_user_id},
         ).mappings().first()
+        if row:
+            connection.execute(INSERT_JOB_EVENT, {
+                "id": uuid4(),
+                "job_id": job_id,
+                "event_type": "cancel_requested",
+                "from_status": before["job_status"],
+                "to_status": row["job_status"],
+                "progress_percent": row["progress_percent"],
+                "safe_message": "Cancellation requested by project owner.",
+            })
     return dict(row) if row else None
 
 
