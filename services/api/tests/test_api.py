@@ -108,3 +108,19 @@ def test_database_catalogue_repository_is_used_when_configured(monkeypatch):
     assert response.status_code == 200
     assert response.json()["catalogue_mode"] == "database"
     assert response.json()["items"] == expected
+
+
+
+def test_postgres_repository_reads_seeded_demo_rows():
+    import os
+    import pytest
+    from app.repository import list_titles, get_title
+
+    if os.getenv("JANGMI_TEST_DATABASE") != "1":
+        pytest.skip("PostgreSQL integration test runs in the API CI workflow")
+
+    items = list_titles(search=None, genre=None, language=None)
+    assert len(items) == 6
+    assert all(item["status"] == "concept" for item in items)
+    assert all(item["ready_audio_languages"] == [] for item in items)
+    assert get_title("neon-seoul")["name"] == "Neon Seoul"
