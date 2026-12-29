@@ -25,6 +25,15 @@ are reproduced.
 - `GET /api/v1/studio/jobs/{job_id}` — inspect an owned job.
 - `POST /api/v1/studio/jobs/{job_id}/cancel` — request cancellation.
 
+
+- `POST /api/v1/studio/projects/{project_id}/assets/prepare` — validate file metadata and create a pending source-video asset record. This does not upload bytes or issue a URL.
+
+## Upload boundary
+
+The current preparation endpoint accepts MP4, WebM, MOV and MKV metadata, with a maximum declared size of 2 GiB. It strips directory components from filenames and checks that the extension matches the declared media type. These checks are preliminary only: client-provided MIME type and size are untrusted until the actual file is inspected server-side.
+
+The endpoint returns `upload_enabled: false` because private object storage and short-lived signed upload URLs have not been configured. The database record remains `pending`; it cannot be used to create a dubbing job. Do not treat a prepared asset as an uploaded or validated video.
+
 Jobs are metadata only at this stage. No worker consumes them, no fake progress
 is generated, and no output is claimed. Uploads are not enabled until private
 storage, file validation and signed access are implemented.
