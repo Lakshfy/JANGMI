@@ -47,7 +47,7 @@ def test_upload_target_returns_signed_url_for_owned_pending_asset(monkeypatch):
     assert response.status_code == 200
     assert response.json()["method"] == "PUT"
     assert calls["max_bytes"] == 2048
-    assert calls["expires_in_seconds"] == 300
+    assert calls["expires_in_seconds"] == 900
 
 
 def test_complete_upload_checks_actual_size_and_promotes_verified_object(monkeypatch):
