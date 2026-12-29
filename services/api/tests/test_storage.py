@@ -34,7 +34,7 @@ def test_r2_inspection_checks_size_type_and_container_signature(monkeypatch):
         def get_object(self, **kwargs):
             return {"Body": io.BytesIO(bytes.fromhex("000000186674797069736f6d") + b"0" * 48)}
 
-    monkeypatch.setattr(storage.boto3, "client", lambda **kwargs: FakeS3())
+    monkeypatch.setattr(storage.boto3, "client", lambda *args, **kwargs: FakeS3())
     backend = storage.R2StorageBackend(
         account_id="account", access_key_id="key",
         secret_access_key="secret", bucket="private-media",
@@ -51,7 +51,7 @@ def test_r2_inspection_rejects_wrong_file_signature(monkeypatch):
         def get_object(self, **kwargs):
             return {"Body": io.BytesIO(b"not a video container" + b"0" * 40)}
 
-    monkeypatch.setattr(storage.boto3, "client", lambda **kwargs: FakeS3())
+    monkeypatch.setattr(storage.boto3, "client", lambda *args, **kwargs: FakeS3())
     backend = storage.R2StorageBackend(
         account_id="account", access_key_id="key",
         secret_access_key="secret", bucket="private-media",
