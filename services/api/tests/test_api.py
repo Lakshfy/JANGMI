@@ -176,3 +176,48 @@ def test_studio_project_requires_authorization_confirmation(monkeypatch):
     finally:
         api_main.app.dependency_overrides.clear()
     assert response.status_code == 422
+
+
+def test_studio_project_persistence_is_owner_scoped_in_postgres(monkeypatch):
+    from uuid import UUID, uuid4
+    from sqlalchemy import text
+    from app.database import get_engine
+    from app.studio_repository import create_project, list_projects, create_job
+
+    test_database_url = os.getenv("JANGMI_TEST_DATABASE_URL")
+    if os.getenv("JANGMI_TEST_DATABASE") != "1" or not test_database_url:
+        pytest.skip("Studio PostgreSQL integration test runs in CI")
+    monkeypatch.setenv("DATABASE_URL", test_database_url)
+
+    owner = UUID("40000000-0000-4000-8000-000000000001")
+    other = UUID("40000000-0000-4000-8000-000000000002")
+    with get_engine().begin() as connection:
+        connection.execute(text("""
+            INSERT INTO app_users (id, external_subject, email)
+            VALUES (:id, :subject, :email)
+            ON CONFLICT (id) DO NOTHING
+        """), {"id": owner, "subject": "ci-studio-owner", "email": "owner@example.invalid"})
+        connection.execute(text("""
+            INSERT INTO app_users (id, external_subject, email)
+            VALUES (:id, :subject, :email)
+            ON CONFLICT (id) DO NOTHING
+        """), {"id": other, "subject": "ci-studio-other", "email": "other@example.invalid"})
+
+    project = create_project(owner, {
+        "name": "CI private project",
+        "source_language_code": "en",
+        "target_language_codes": ["hi"],
+        "source_authorized": True,
+        "authorization_basis": "CI fixture only; not a real media authorization.",
+        "processing_consent": True,
+    })
+    assert project["project_status"] == "draft"
+    assert len(list_projects(owner)) == 1
+    assert list_projects(other) == []
+
+    # No validated uploaded asset exists, so no job can be queued.
+    job = create_job(project["id"], owner, {
+        "target_language_code": "hi",
+        "source_asset_id": uuid4(),
+    })
+    assert job is None
