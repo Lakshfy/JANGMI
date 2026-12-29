@@ -192,3 +192,45 @@ def languages_exist(codes: list[str]) -> bool:
             VALIDATE_LANGUAGES,
             {"codes": normalized, "expected_count": len(normalized)},
         ).scalar_one())
+
+
+CREATE_UPLOAD_ASSET = text("""
+    INSERT INTO studio_assets (
+        id, project_id, asset_role, original_filename, content_type,
+        byte_size, asset_status
+    )
+    SELECT
+        :id, p.id, 'source_video', :original_filename, :content_type,
+        :byte_size, 'pending'
+    FROM studio_projects p
+    WHERE p.id = :project_id
+      AND p.owner_user_id = :owner_user_id
+      AND p.source_authorized = TRUE
+      AND p.processing_consent = TRUE
+    RETURNING id, project_id, asset_role, original_filename,
+              content_type, byte_size, asset_status, created_at
+""")
+
+SET_PROJECT_UPLOAD_PENDING = text("""
+    UPDATE studio_projects
+    SET project_status = 'upload_pending', updated_at = NOW()
+    WHERE id = :project_id AND owner_user_id = :owner_user_id
+""")
+
+
+def create_upload_asset(project_id: UUID, owner_user_id: UUID, data: dict) -> dict | None:
+    """Create pending source metadata only; this does not transfer or validate bytes."""
+    params = {
+        **data,
+        "id": uuid4(),
+        "project_id": project_id,
+        "owner_user_id": owner_user_id,
+    }
+    with get_engine().begin() as connection:
+        row = connection.execute(CREATE_UPLOAD_ASSET, params).mappings().first()
+        if row:
+            connection.execute(SET_PROJECT_UPLOAD_PENDING, {
+                "project_id": project_id,
+                "owner_user_id": owner_user_id,
+            })
+    return dict(row) if row else None
