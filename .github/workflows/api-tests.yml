@@ -54,6 +54,7 @@ jobs:
           PGPASSWORD: jangmi_test_password
         run: |
           psql -h localhost -U jangmi -d jangmi_test -v ON_ERROR_STOP=1 -f migrations/001_catalogue_rights.sql
+          psql -h localhost -U jangmi -d jangmi_test -v ON_ERROR_STOP=1 -f migrations/002_studio_projects_jobs.sql
           psql -h localhost -U jangmi -d jangmi_test -v ON_ERROR_STOP=1 -f migrations/dev_seed_concepts.sql
       - name: Run API and PostgreSQL integration tests
         run: pytest -q
