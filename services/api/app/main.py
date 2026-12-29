@@ -133,3 +133,118 @@ def get_catalogue_title(slug: str):
     if title is None:
         raise HTTPException(status_code=404, detail="Catalogue title not found")
     return public_title(title)
+
+
+# Private Studio API. Authentication is intentionally fail-closed until a
+# trusted identity provider sets request.state.user_id.
+from uuid import UUID
+from fastapi import Depends
+from .auth import require_user_id
+from . import studio_repository
+from .studio_schemas import ProjectCreate, JobCreate
+
+
+def require_database():
+    if not database_configured():
+        raise HTTPException(status_code=503, detail="Studio database is not configured")
+
+
+@app.post("/api/v1/studio/projects", tags=["studio"], status_code=201)
+def create_studio_project(payload: ProjectCreate, user_id: UUID = Depends(require_user_id)):
+    require_database()
+    if payload.source_authorized is not True:
+        raise HTTPException(status_code=422, detail="You must confirm authorization to process this source")
+    if payload.processing_consent is not True:
+        raise HTTPException(status_code=422, detail="Processing consent is required")
+    targets = list(dict.fromkeys(payload.target_language_codes))
+    if payload.source_language_code in targets:
+        raise HTTPException(status_code=422, detail="Target languages must differ from the source language")
+    try:
+        if not studio_repository.languages_exist([payload.source_language_code, *targets]):
+            raise HTTPException(status_code=422, detail="One or more language codes are not supported")
+        data = payload.model_dump()
+        data["target_language_codes"] = targets
+        return studio_repository.create_project(user_id, data)
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=503, detail="Studio database unavailable")
+
+
+@app.get("/api/v1/studio/projects", tags=["studio"])
+def list_studio_projects(user_id: UUID = Depends(require_user_id)):
+    require_database()
+    try:
+        items = studio_repository.list_projects(user_id)
+        return {"items": items, "total": len(items)}
+    except Exception:
+        raise HTTPException(status_code=503, detail="Studio database unavailable")
+
+
+@app.get("/api/v1/studio/projects/{project_id}", tags=["studio"])
+def get_studio_project(project_id: UUID, user_id: UUID = Depends(require_user_id)):
+    require_database()
+    try:
+        project = studio_repository.get_project(project_id, user_id)
+    except Exception:
+        raise HTTPException(status_code=503, detail="Studio database unavailable")
+    if project is None:
+        raise HTTPException(status_code=404, detail="Project not found")
+    return project
+
+
+@app.post("/api/v1/studio/projects/{project_id}/jobs", tags=["studio"], status_code=201)
+def create_studio_job(
+    project_id: UUID,
+    payload: JobCreate,
+    user_id: UUID = Depends(require_user_id),
+):
+    require_database()
+    try:
+        project = studio_repository.get_project(project_id, user_id)
+        if project is None:
+            raise HTTPException(status_code=404, detail="Project not found")
+        if payload.target_language_code not in project["target_language_codes"]:
+            raise HTTPException(status_code=422, detail="Language was not selected for this project")
+        job = studio_repository.create_job(
+            project_id,
+            user_id,
+            {
+                "target_language_code": payload.target_language_code,
+                "source_asset_id": payload.source_asset_id,
+            },
+        )
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=503, detail="Studio database unavailable")
+    if job is None:
+        raise HTTPException(
+            status_code=409,
+            detail="A validated source video is required before creating a dubbing job",
+        )
+    return job
+
+
+@app.get("/api/v1/studio/jobs/{job_id}", tags=["studio"])
+def get_studio_job(job_id: UUID, user_id: UUID = Depends(require_user_id)):
+    require_database()
+    try:
+        job = studio_repository.get_job(job_id, user_id)
+    except Exception:
+        raise HTTPException(status_code=503, detail="Studio database unavailable")
+    if job is None:
+        raise HTTPException(status_code=404, detail="Job not found")
+    return job
+
+
+@app.post("/api/v1/studio/jobs/{job_id}/cancel", tags=["studio"])
+def cancel_studio_job(job_id: UUID, user_id: UUID = Depends(require_user_id)):
+    require_database()
+    try:
+        job = studio_repository.cancel_job(job_id, user_id)
+    except Exception:
+        raise HTTPException(status_code=503, detail="Studio database unavailable")
+    if job is None:
+        raise HTTPException(status_code=409, detail="Job cannot be cancelled")
+    return job
