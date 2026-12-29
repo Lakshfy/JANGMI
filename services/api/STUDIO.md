@@ -21,7 +21,7 @@ are reproduced.
 - `POST /api/v1/studio/projects` — create a project.
 - `GET /api/v1/studio/projects` — list the signed-in user's projects.
 - `GET /api/v1/studio/projects/{project_id}` — get an owned project.
-- `POST /api/v1/studio/projects/{project_id}/jobs` — queue a target-language job.
+- `POST /api/v1/studio/projects/{project_id}/jobs` — queue a target-language job only after a validated source video asset exists.
 - `GET /api/v1/studio/jobs/{job_id}` — inspect an owned job.
 - `POST /api/v1/studio/jobs/{job_id}/cancel` — request cancellation.
 
