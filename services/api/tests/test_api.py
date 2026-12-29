@@ -67,7 +67,7 @@ def test_translated_audio_requires_explicit_dubbing_rights():
         "dubbing_allowed": False,
         "territories": ["IN"],
         "audio_languages": ["Hindi", "English"],
-        "dub_languages": ["Hindi"],
+        "dub_languages": ["English"],
         "platforms": ["jangmi-watch"],
         "start_date": "2026-01-01",
         "end_date": "2027-12-31",
