@@ -234,3 +234,97 @@ def create_upload_asset(project_id: UUID, owner_user_id: UUID, data: dict) -> di
                 "owner_user_id": owner_user_id,
             })
     return dict(row) if row else None
+
+
+GET_OWNED_ASSET = text("""
+    SELECT a.id, a.project_id, a.original_filename, a.content_type,
+           a.byte_size, a.storage_key, a.asset_status
+    FROM studio_assets a
+    JOIN studio_projects p ON p.id = a.project_id
+    WHERE a.id = :asset_id AND a.project_id = :project_id
+      AND p.owner_user_id = :owner_user_id
+      AND a.asset_role = 'source_video'
+""")
+
+SET_ASSET_UPLOADING = text("""
+    UPDATE studio_assets a
+    SET storage_key = :storage_key, asset_status = 'uploading'
+    FROM studio_projects p
+    WHERE a.id = :asset_id
+      AND a.project_id = :project_id
+      AND p.id = a.project_id
+      AND p.owner_user_id = :owner_user_id
+      AND a.asset_status = 'pending'
+    RETURNING a.id, a.project_id, a.storage_key, a.asset_status
+""")
+
+SET_ASSET_VALIDATED = text("""
+    UPDATE studio_assets a
+    SET byte_size = :actual_size, asset_status = 'validated'
+    FROM studio_projects p
+    WHERE a.id = :asset_id
+      AND a.project_id = :project_id
+      AND p.id = a.project_id
+      AND p.owner_user_id = :owner_user_id
+      AND a.storage_key = :storage_key
+      AND a.asset_status = 'uploading'
+    RETURNING a.id, a.project_id, a.byte_size, a.asset_status
+""")
+
+SET_ASSET_REJECTED = text("""
+    UPDATE studio_assets a
+    SET asset_status = 'rejected'
+    FROM studio_projects p
+    WHERE a.id = :asset_id
+      AND a.project_id = :project_id
+      AND p.id = a.project_id
+      AND p.owner_user_id = :owner_user_id
+      AND a.storage_key = :storage_key
+      AND a.asset_status = 'uploading'
+""")
+
+
+def get_owned_asset(asset_id: UUID, project_id: UUID, owner_user_id: UUID) -> dict | None:
+    with get_engine().connect() as connection:
+        row = connection.execute(GET_OWNED_ASSET, {
+            "asset_id": asset_id,
+            "project_id": project_id,
+            "owner_user_id": owner_user_id,
+        }).mappings().first()
+    return dict(row) if row else None
+
+
+def set_asset_uploading(asset_id: UUID, project_id: UUID,
+                        owner_user_id: UUID, storage_key: str) -> dict | None:
+    with get_engine().begin() as connection:
+        row = connection.execute(SET_ASSET_UPLOADING, {
+            "asset_id": asset_id,
+            "project_id": project_id,
+            "owner_user_id": owner_user_id,
+            "storage_key": storage_key,
+        }).mappings().first()
+    return dict(row) if row else None
+
+
+def mark_asset_validated(asset_id: UUID, project_id: UUID, owner_user_id: UUID,
+                         storage_key: str, actual_size: int) -> dict | None:
+    with get_engine().begin() as connection:
+        row = connection.execute(SET_ASSET_VALIDATED, {
+            "asset_id": asset_id,
+            "project_id": project_id,
+            "owner_user_id": owner_user_id,
+            "storage_key": storage_key,
+            "actual_size": actual_size,
+        }).mappings().first()
+    return dict(row) if row else None
+
+
+def mark_asset_rejected(asset_id: UUID, project_id: UUID,
+                        owner_user_id: UUID, storage_key: str) -> None:
+    with get_engine().begin() as connection:
+        connection.execute(SET_ASSET_REJECTED, {
+            "asset_id": asset_id,
+            "project_id": project_id,
+            "owner_user_id": owner_user_id,
+            "storage_key": storage_key,
+        })
