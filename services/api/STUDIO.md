@@ -49,3 +49,35 @@ deletion. The default backend raises `StorageNotConfigured` for every operation.
 This is intentional: no provider credentials, bucket, signed URL, upload endpoint,
 or media transfer is active. A future adapter must enforce private objects,
 short expiry, object-key ownership, content/size verification and deletion.
+
+
+## Cloudflare R2 adapter (not activated)
+
+The S3-compatible adapter in `app/storage.py` supports Cloudflare R2 using
+short-lived (5-minute) signed PUT URLs. The signed request binds the declared
+content type and exact declared byte size. The object is written directly to
+the private bucket, not proxied through the API.
+
+Upload flow:
+1. Prepare a source asset as before.
+2. Request `POST /api/v1/studio/projects/{project_id}/assets/{asset_id}/upload-target`.
+3. Upload the bytes with the returned PUT URL and exact returned headers.
+4. Call `POST /api/v1/studio/projects/{project_id}/assets/{asset_id}/complete`.
+5. The API reads object metadata and the first bytes from storage, verifies the
+   exact size, declared content type and MP4/MOV or EBML container signature.
+   It then copies the verified object to a new immutable key and removes the
+   temporary upload key, preventing a still-valid upload URL from replacing
+   the verified object.
+
+This is preliminary container verification, not a full media safety scan.
+The asset becomes `validated`, not `ready`; a future worker must run full
+media probing (for example, ffprobe), duration/stream checks and malware
+controls before changing it to `ready`. Dubbing jobs continue to require
+`ready` assets.
+
+For a real R2 bucket, configure it as private and set bucket CORS to allow only
+the deployed JANGMI web origin, PUT, and the Content-Type request header.
+Do not enable public bucket access or a public custom domain for source files.
+Set `STORAGE_BACKEND=r2` and the four R2 environment secrets only after
+the account, bucket, region/data location and budget are approved. No bucket,
+credentials or billing are created by this repository change.
