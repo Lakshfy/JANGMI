@@ -86,7 +86,7 @@ class R2StorageBackend:
             raise ValueError("Invalid upload constraints")
         url = self.client.generate_presigned_url(
             "put_object",
-            Params={"Bucket": self.bucket, "Key": key, "ContentType": content_type},
+            Params={"Bucket": self.bucket, "Key": key, "ContentType": content_type, "ContentLength": max_bytes},
             ExpiresIn=expires_in_seconds,
             HttpMethod="PUT",
         )
