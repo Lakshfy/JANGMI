@@ -152,16 +152,27 @@ def test_studio_does_not_trust_client_supplied_user_id():
     assert response.status_code == 401
 
 
-def test_studio_project_requires_authorization_and_processing_consent():
-    from app.studio_schemas import ProjectCreate
-    from pydantic import ValidationError
+def test_studio_project_requires_authorization_confirmation(monkeypatch):
+    from uuid import UUID
+    import app.main as api_main
+    from app.auth import require_user_id
 
-    with pytest.raises(ValidationError):
-        ProjectCreate(
-            name="My film",
-            source_language_code="en",
-            target_language_codes=["hi"],
-            source_authorized=False,
-            authorization_basis="I have the right to process this.",
-            processing_consent=True,
+    monkeypatch.setattr(api_main, "database_configured", lambda: True)
+    api_main.app.dependency_overrides[require_user_id] = lambda: UUID(
+        "40000000-0000-4000-8000-000000000001"
+    )
+    try:
+        response = client.post(
+            "/api/v1/studio/projects",
+            json={
+                "name": "My film",
+                "source_language_code": "en",
+                "target_language_codes": ["hi"],
+                "source_authorized": False,
+                "authorization_basis": "I have permission to process this video.",
+                "processing_consent": True,
+            },
         )
+    finally:
+        api_main.app.dependency_overrides.clear()
+    assert response.status_code == 422
