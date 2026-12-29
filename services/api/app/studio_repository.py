@@ -1,0 +1,144 @@
+"""PostgreSQL persistence for private Studio records."""
+from uuid import UUID, uuid4
+
+from sqlalchemy import text
+
+from .database import get_engine
+
+CREATE_PROJECT = text("""
+    INSERT INTO studio_projects (
+        id, owner_user_id, name, source_language_code, target_language_codes,
+        source_authorized, authorization_basis, processing_consent
+    )
+    VALUES (
+        :id, :owner_user_id, :name, :source_language_code, :target_language_codes,
+        :source_authorized, :authorization_basis, :processing_consent
+    )
+    RETURNING id, name, source_language_code, target_language_codes,
+              project_status, created_at, updated_at
+""")
+
+LIST_PROJECTS = text("""
+    SELECT id, name, source_language_code, target_language_codes,
+           project_status, created_at, updated_at
+    FROM studio_projects
+    WHERE owner_user_id = :owner_user_id
+    ORDER BY created_at DESC
+    LIMIT 100
+""")
+
+GET_PROJECT = text("""
+    SELECT id, name, source_language_code, target_language_codes,
+           project_status, created_at, updated_at
+    FROM studio_projects
+    WHERE id = :project_id AND owner_user_id = :owner_user_id
+""")
+
+GET_READY_ASSET = text("""
+    SELECT id FROM studio_assets
+    WHERE id = :asset_id AND project_id = :project_id
+      AND asset_role = 'source_video' AND asset_status = 'ready'
+""")
+
+CREATE_JOB = text("""
+    INSERT INTO dubbing_jobs (
+        id, project_id, requested_by, source_asset_id, target_language_code
+    )
+    SELECT :id, p.id, :requested_by, a.id, :target_language_code
+    FROM studio_projects p
+    JOIN studio_assets a ON a.project_id = p.id
+    WHERE p.id = :project_id
+      AND p.owner_user_id = :owner_user_id
+      AND p.source_authorized = TRUE
+      AND p.processing_consent = TRUE
+      AND :target_language_code = ANY(p.target_language_codes)
+      AND a.id = :source_asset_id
+      AND a.asset_role = 'source_video'
+      AND a.asset_status = 'ready'
+    RETURNING id, project_id, target_language_code, job_status,
+              progress_percent, attempt_count, created_at, updated_at
+""")
+
+GET_JOB = text("""
+    SELECT j.id, j.project_id, j.target_language_code, j.job_status,
+           j.progress_percent, j.attempt_count, j.created_at, j.updated_at
+    FROM dubbing_jobs j
+    JOIN studio_projects p ON p.id = j.project_id
+    WHERE j.id = :job_id AND p.owner_user_id = :owner_user_id
+""")
+
+CANCEL_JOB = text("""
+    UPDATE dubbing_jobs j
+    SET job_status = CASE
+            WHEN j.job_status IN ('queued', 'validating') THEN 'cancelled'
+            ELSE 'cancel_requested'
+        END,
+        updated_at = NOW()
+    FROM studio_projects p
+    WHERE j.id = :job_id
+      AND p.id = j.project_id
+      AND p.owner_user_id = :owner_user_id
+      AND j.job_status IN (
+          'queued', 'validating', 'transcribing', 'translating',
+          'generating_voice', 'mixing', 'quality_check'
+      )
+    RETURNING j.id, j.project_id, j.target_language_code, j.job_status,
+              j.progress_percent, j.attempt_count, j.created_at, j.updated_at
+""")
+
+
+def create_project(owner_user_id: UUID, data: dict) -> dict:
+    params = {
+        **data,
+        "id": uuid4(),
+        "owner_user_id": owner_user_id,
+    }
+    with get_engine().begin() as connection:
+        row = connection.execute(CREATE_PROJECT, params).mappings().one()
+    return dict(row)
+
+
+def list_projects(owner_user_id: UUID) -> list[dict]:
+    with get_engine().connect() as connection:
+        rows = connection.execute(LIST_PROJECTS, {"owner_user_id": owner_user_id}).mappings().all()
+    return [dict(row) for row in rows]
+
+
+def get_project(project_id: UUID, owner_user_id: UUID) -> dict | None:
+    with get_engine().connect() as connection:
+        row = connection.execute(
+            GET_PROJECT,
+            {"project_id": project_id, "owner_user_id": owner_user_id},
+        ).mappings().first()
+    return dict(row) if row else None
+
+
+def create_job(project_id: UUID, owner_user_id: UUID, data: dict) -> dict | None:
+    params = {
+        **data,
+        "id": uuid4(),
+        "project_id": project_id,
+        "owner_user_id": owner_user_id,
+        "requested_by": owner_user_id,
+    }
+    with get_engine().begin() as connection:
+        row = connection.execute(CREATE_JOB, params).mappings().first()
+    return dict(row) if row else None
+
+
+def get_job(job_id: UUID, owner_user_id: UUID) -> dict | None:
+    with get_engine().connect() as connection:
+        row = connection.execute(
+            GET_JOB,
+            {"job_id": job_id, "owner_user_id": owner_user_id},
+        ).mappings().first()
+    return dict(row) if row else None
+
+
+def cancel_job(job_id: UUID, owner_user_id: UUID) -> dict | None:
+    with get_engine().begin() as connection:
+        row = connection.execute(
+            CANCEL_JOB,
+            {"job_id": job_id, "owner_user_id": owner_user_id},
+        ).mappings().first()
+    return dict(row) if row else None
