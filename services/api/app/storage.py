@@ -133,6 +133,19 @@ class R2StorageBackend:
         self.client.delete_object(Bucket=self.bucket, Key=key)
 
 
+    def promote_object(self, *, source_key: str, destination_key: str) -> None:
+        for key in (source_key, destination_key):
+            if not key.startswith("studio/") or ".." in key.split("/"):
+                raise ValueError("Storage key is outside the Studio namespace")
+        self.client.copy_object(
+            Bucket=self.bucket,
+            Key=destination_key,
+            CopySource={"Bucket": self.bucket, "Key": source_key},
+            MetadataDirective="COPY",
+        )
+        self.client.delete_object(Bucket=self.bucket, Key=source_key)
+
+
 def get_storage_backend() -> StorageBackend:
     backend = os.getenv("STORAGE_BACKEND", "disabled").strip().lower()
     if backend != "r2":
@@ -146,16 +159,3 @@ def get_storage_backend() -> StorageBackend:
     if not all(required.values()):
         raise StorageNotConfigured("R2 is selected but its required credentials are incomplete")
     return R2StorageBackend(**required)
-
-
-    def promote_object(self, *, source_key: str, destination_key: str) -> None:
-        for key in (source_key, destination_key):
-            if not key.startswith("studio/") or ".." in key.split("/"):
-                raise ValueError("Storage key is outside the Studio namespace")
-        self.client.copy_object(
-            Bucket=self.bucket,
-            Key=destination_key,
-            CopySource={"Bucket": self.bucket, "Key": source_key},
-            MetadataDirective="COPY",
-        )
-        self.client.delete_object(Bucket=self.bucket, Key=source_key)
