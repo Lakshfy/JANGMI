@@ -1,48 +1,59 @@
 # JANGMI API
 
-Python + FastAPI service. This first implementation is an in-memory foundation only.
+Python + FastAPI service with an in-memory demo mode and an optional PostgreSQL-backed catalogue repository.
 
 ## Run locally
 
 From this directory:
 
-```bash
+\`\`\`bash
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 uvicorn app.main:app --reload
-```
+\`\`\`
 
-On Windows, activate with `.venv\\Scripts\\activate`. Open `/docs` for the interactive API documentation and `/health` for the health check.
+On Windows, activate with \`.venv\\Scripts\\activate\`. Open \`/docs\` for the interactive API documentation and \`/health\` for the health check.
 
 ## Endpoints
 
-- `GET /health` — service health and version.
-- `GET /api/v1/catalogue` — public catalogue metadata. Optional query parameters: `search`, `genre`, `language`.
-- `GET /api/v1/catalogue/{slug}` — one public title record.
+- \`GET /health\` — service health and active catalogue mode.
+- \`GET /api/v1/catalogue\` — public catalogue metadata. Optional query parameters: \`search\`, \`genre\`, \`language\`.
+- \`GET /api/v1/catalogue/{slug}\` — one public title record.
+
+## Database connection
+
+1. Install dependencies with \`pip install -r requirements.txt\`.
+2. Create a PostgreSQL development database and apply \`migrations/001_catalogue_rights.sql\`.
+3. Optionally apply \`migrations/dev_seed_concepts.sql\` only to a development database.
+4. Set \`DATABASE_URL\` in the API process environment using the SQLAlchemy URL form:
+   \`postgresql+psycopg://USER:PASSWORD@HOST:5432/DATABASE\`.
+5. Restart the API. The health endpoint should report \`catalogue_mode: database\` and \`database: connected\`.
+
+Leave \`DATABASE_URL\` unset to use the clearly labelled in-memory demo catalogue. Do not commit credentials to GitHub. The API does not silently fall back to demo data if a configured database fails: it returns HTTP 503 instead.
 
 ## Database foundation
 
-- PostgreSQL schema: `migrations/001_catalogue_rights.sql`.
-- Optional fictional development seed: `migrations/dev_seed_concepts.sql` (never run in production).
+- PostgreSQL schema: \`migrations/001_catalogue_rights.sql\`.
+- Optional fictional development seed: \`migrations/dev_seed_concepts.sql\` (never run in production).
+- SQLAlchemy connection handling: \`app/database.py\`.
+- Read-only public catalogue queries: \`app/repository.py\`.
 - Schema includes titles, languages, audio tracks, rights holders, licenses, title grants, territories, permitted languages and platforms.
-- The SQL playback function `jangmi_can_play_title` fails closed unless the title, ready track, active license/grant, date window, territory, language and platform all match. Dub tracks require explicit dubbing permission.
-- See [DATABASE.md](DATABASE.md) for the data model and safe migration notes.
+- The SQL playback function \`jangmi_can_play_title\` fails closed unless the title, ready track, active license/grant, date window, territory, language and platform all match. Dub tracks require explicit dubbing permission.
+- Public catalogue endpoints return metadata only. They do not authorize playback or expose private contract details.
 
 ## Current limitations
 
-- The six catalogue records are fictional interface concepts copied from the Watch prototype.
-- No database, authentication, streaming, media storage, dubbing or user accounts are connected.
-- Concept records are not playable. The rights helper fails closed unless a title has an explicit, current distribution grant covering territory, audio language and platform.
-- Contract details are never returned by public catalogue endpoints.
-- CORS defaults to `http://localhost:3000`; set `JANGMI_CORS_ORIGINS` to an explicit comma-separated allowlist for the frontend environment.
-- No paid provider or infrastructure is selected.
+- The six demo catalogue records are fictional interface concepts.
+- No authentication, streaming, media storage, dubbing or user accounts are connected.
+- The database connection layer and SQL queries are implemented but have not been run against a real PostgreSQL instance in this development session.
+- No database provider or paid infrastructure is selected.
 
 ## Tests
 
-```bash
+\`\`\`bash
 pip install -r requirements.txt
 pytest
-```
+\`\`\`
 
-See [architecture](../../docs/ARCHITECTURE.md) for the system design.
+See [DATABASE.md](DATABASE.md) and [architecture](../../docs/ARCHITECTURE.md).
