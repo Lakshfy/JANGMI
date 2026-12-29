@@ -44,7 +44,7 @@ Leave \`DATABASE_URL\` unset to use the clearly labelled in-memory demo catalogu
 
 ## Studio backend
 
-See [STUDIO.md](STUDIO.md). Migration `migrations/002_studio_projects_jobs.sql` adds private creator projects, source/output asset metadata, dubbing jobs and job events. The API includes owner-scoped project/job routes. These routes require a trusted authentication integration to set `request.state.user_id`; client-supplied user ID headers are not trusted. Until sign-in is integrated, Studio routes return 401. A project must record source authorization and processing consent. A job cannot be queued until a validated source video asset exists. Upload storage and the worker are not implemented yet; no fake progress is generated.
+See [STUDIO.md](STUDIO.md). Migration `migrations/002_studio_projects_jobs.sql` adds private creator projects, source/output asset metadata, dubbing jobs and job events. The API includes owner-scoped project/job routes. These routes require a trusted authentication integration to set `request.state.user_id`; client-supplied user ID headers are not trusted. Until sign-in is integrated, Studio routes return 401. A project must record source authorization and processing consent. A job cannot be queued until a validated source video asset exists. Video upload preparation validates metadata and creates a pending asset record, but does not transfer file bytes. Supported declared types are MP4, WebM, MOV and MKV, up to 2 GiB. Actual private storage, signed upload URLs, server-side media inspection and the worker are not implemented yet; no fake progress is generated.
 
 ## Current limitations
 
