@@ -272,3 +272,20 @@ def test_upload_prepare_route_rejects_anonymous_users():
         },
     )
     assert response.status_code == 401
+
+
+def test_storage_backend_fails_closed_until_provider_is_configured():
+    from app.storage import get_storage_backend, StorageNotConfigured
+
+    backend = get_storage_backend()
+    with pytest.raises(StorageNotConfigured):
+        backend.create_upload_target(
+            key="private/test.mp4",
+            content_type="video/mp4",
+            max_bytes=1024,
+            expires_in_seconds=300,
+        )
+    with pytest.raises(StorageNotConfigured):
+        backend.inspect_object(key="private/test.mp4")
+    with pytest.raises(StorageNotConfigured):
+        backend.delete_object(key="private/test.mp4")
