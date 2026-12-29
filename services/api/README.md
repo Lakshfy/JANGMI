@@ -61,3 +61,6 @@ pytest
 \`\`\`
 
 See [DATABASE.md](DATABASE.md) and [architecture](../../docs/ARCHITECTURE.md).
+
+
+R2 configuration variables are documented in `.env.example`. Keep `STORAGE_BACKEND=disabled` until a private bucket and credentials have been deliberately approved and configured. The repository does not create an R2 account or bucket.
