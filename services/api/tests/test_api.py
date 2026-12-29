@@ -120,13 +120,13 @@ def test_database_catalogue_repository_is_used_when_configured(monkeypatch):
 
 
 
-def test_postgres_repository_reads_seeded_demo_rows():
+def test_postgres_repository_reads_seeded_demo_rows(monkeypatch):
     from app.repository import list_titles, get_title
 
     test_database_url = os.getenv("JANGMI_TEST_DATABASE_URL")
     if os.getenv("JANGMI_TEST_DATABASE") != "1" or not test_database_url:
         pytest.skip("PostgreSQL integration test runs in the API CI workflow")
-    os.environ["DATABASE_URL"] = test_database_url
+    monkeypatch.setenv("DATABASE_URL", test_database_url)
 
     items = list_titles(search=None, genre=None, language=None)
     assert len(items) == 6
