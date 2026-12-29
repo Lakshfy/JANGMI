@@ -248,3 +248,43 @@ def cancel_studio_job(job_id: UUID, user_id: UUID = Depends(require_user_id)):
     if job is None:
         raise HTTPException(status_code=409, detail="Job cannot be cancelled")
     return job
+
+
+from .asset_schemas import UploadPrepare
+
+
+@app.post("/api/v1/studio/projects/{project_id}/assets/prepare", tags=["studio"], status_code=201)
+def prepare_studio_video_asset(
+    project_id: UUID,
+    payload: UploadPrepare,
+    user_id: UUID = Depends(require_user_id),
+):
+    """Create a private upload record; no bytes or public URL are accepted here."""
+    require_database()
+    try:
+        project = studio_repository.get_project(project_id, user_id)
+        if project is None:
+            raise HTTPException(status_code=404, detail="Project not found")
+        asset = studio_repository.create_upload_asset(
+            project_id,
+            user_id,
+            {
+                "original_filename": payload.filename,
+                "content_type": payload.content_type,
+                "byte_size": payload.byte_size,
+            },
+        )
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=503, detail="Studio database unavailable")
+    if asset is None:
+        raise HTTPException(
+            status_code=409,
+            detail="Project must have source authorization and processing consent",
+        )
+    return {
+        **asset,
+        "upload_enabled": False,
+        "message": "Upload storage is not connected yet. This creates metadata only; no video has been transferred.",
+    }
