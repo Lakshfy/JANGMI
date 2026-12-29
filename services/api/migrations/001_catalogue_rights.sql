@@ -139,7 +139,14 @@ AS $$
           ON g.title_id = t.id
          AND g.grant_status = 'active'
          AND g.distribution_allowed = TRUE
-         AND (at.track_kind = 'original' OR g.dubbing_allowed = TRUE)
+         AND (
+             (at.track_kind = 'original' AND at.language_code = t.original_language_code)
+             OR (
+                 at.track_kind = 'dub'
+                 AND at.language_code <> t.original_language_code
+                 AND g.dubbing_allowed = TRUE
+             )
+         )
          AND p_at::date BETWEEN g.valid_from AND g.valid_until
         JOIN licenses l
           ON l.id = g.license_id
