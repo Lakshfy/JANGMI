@@ -288,3 +288,112 @@ def prepare_studio_video_asset(
         "upload_enabled": False,
         "message": "Upload storage is not connected yet. This creates metadata only; no video has been transferred.",
     }
+
+
+# Private object-storage upload flow. The backend remains disabled by default.
+from .storage import (
+    get_storage_backend,
+    StorageNotConfigured,
+    StorageObjectInvalid,
+)
+
+
+@app.post(
+    "/api/v1/studio/projects/{project_id}/assets/{asset_id}/upload-target",
+    tags=["studio"],
+)
+def create_studio_upload_target(
+    project_id: UUID,
+    asset_id: UUID,
+    user_id: UUID = Depends(require_user_id),
+):
+    """Issue a short-lived, exact-size signed upload for an owned pending asset."""
+    require_database()
+    try:
+        asset = studio_repository.get_owned_asset(asset_id, project_id, user_id)
+        if asset is None:
+            raise HTTPException(status_code=404, detail="Asset not found")
+        if asset["asset_status"] != "pending":
+            raise HTTPException(status_code=409, detail="Asset is not awaiting upload")
+        backend = get_storage_backend()
+        storage_key = f"studio/{user_id}/{project_id}/{asset_id}/{uuid4().hex}"
+        target = backend.create_upload_target(
+            key=storage_key,
+            content_type=asset["content_type"],
+            max_bytes=asset["byte_size"],
+            expires_in_seconds=300,
+        )
+        updated = studio_repository.set_asset_uploading(
+            asset_id, project_id, user_id, storage_key
+        )
+        if updated is None:
+            raise HTTPException(status_code=409, detail="Asset upload state changed; prepare a new upload")
+        return {
+            "asset_id": str(asset_id),
+            "upload_url": target.url,
+            "method": target.method,
+            "headers": dict(target.headers),
+            "expires_at": target.expires_at.isoformat(),
+            "upload_enabled": True,
+        }
+    except HTTPException:
+        raise
+    except StorageNotConfigured:
+        raise HTTPException(status_code=503, detail="Private media storage is not configured")
+    except Exception:
+        raise HTTPException(status_code=503, detail="Could not prepare private upload")
+
+
+@app.post(
+    "/api/v1/studio/projects/{project_id}/assets/{asset_id}/complete",
+    tags=["studio"],
+)
+def complete_studio_upload(
+    project_id: UUID,
+    asset_id: UUID,
+    user_id: UUID = Depends(require_user_id),
+):
+    """Inspect stored bytes and quarantine from jobs until full media probing."""
+    require_database()
+    try:
+        asset = studio_repository.get_owned_asset(asset_id, project_id, user_id)
+        if asset is None:
+            raise HTTPException(status_code=404, detail="Asset not found")
+        if asset["asset_status"] != "uploading" or not asset["storage_key"]:
+            raise HTTPException(status_code=409, detail="Asset has no active upload")
+        backend = get_storage_backend()
+        stored = backend.inspect_object(key=asset["storage_key"])
+        if stored is None:
+            raise HTTPException(status_code=409, detail="Uploaded object was not found")
+        if stored.byte_size != asset["byte_size"] or stored.content_type != asset["content_type"]:
+            backend.delete_object(key=asset["storage_key"])
+            studio_repository.mark_asset_rejected(
+                asset_id, project_id, user_id, asset["storage_key"]
+            )
+            raise HTTPException(status_code=422, detail="Uploaded file size or type does not match its declaration")
+        validated = studio_repository.mark_asset_validated(
+            asset_id, project_id, user_id, asset["storage_key"], stored.byte_size
+        )
+        if validated is None:
+            raise HTTPException(status_code=409, detail="Asset state changed during verification")
+        return {
+            **validated,
+            "full_media_validation_pending": True,
+            "message": "File size, declared media type and container signature passed preliminary checks. Full media probing is still required before processing.",
+        }
+    except HTTPException:
+        raise
+    except StorageNotConfigured:
+        raise HTTPException(status_code=503, detail="Private media storage is not configured")
+    except StorageObjectInvalid:
+        try:
+            if "asset" in locals() and asset and asset.get("storage_key"):
+                backend.delete_object(key=asset["storage_key"])
+                studio_repository.mark_asset_rejected(
+                    asset_id, project_id, user_id, asset["storage_key"]
+                )
+        except Exception:
+            pass
+        raise HTTPException(status_code=422, detail="Uploaded bytes do not match a supported video container")
+    except Exception:
+        raise HTTPException(status_code=503, detail="Could not verify uploaded media")
