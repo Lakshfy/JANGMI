@@ -1,0 +1,46 @@
+from fastapi.testclient import TestClient
+
+from app.main import app
+from app.catalogue import CATALOGUE, is_playback_allowed
+
+client = TestClient(app)
+
+
+def test_health():
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.json()["status"] == "ok"
+    assert response.headers.get("x-request-id")
+
+
+def test_catalogue_lists_concepts_as_metadata_only():
+    response = client.get("/api/v1/catalogue")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["total"] == 6
+    assert payload["catalogue_mode"] == "demo"
+    assert all(item["status"] == "concept" for item in payload["items"])
+    assert all("rights" not in item for item in payload["items"])
+
+
+def test_catalogue_filters_by_language_and_genre():
+    response = client.get("/api/v1/catalogue", params={"language": "Hindi", "genre": "Animation"})
+    assert response.status_code == 200
+    items = response.json()["items"]
+    assert len(items) == 1
+    assert items[0]["slug"] == "little-big-worlds"
+
+
+def test_catalogue_title_and_missing_title():
+    assert client.get("/api/v1/catalogue/neon-seoul").status_code == 200
+    assert client.get("/api/v1/catalogue/not-a-title").status_code == 404
+
+
+def test_concept_never_passes_playback_rights_gate():
+    concept = CATALOGUE[0]
+    assert is_playback_allowed(
+        concept,
+        territory="IN",
+        audio_language="Hindi",
+        platform="jangmi-watch",
+    ) is False
