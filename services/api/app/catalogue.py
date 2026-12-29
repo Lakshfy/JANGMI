@@ -133,7 +133,7 @@ def is_playback_allowed(
 
 def public_title(title: dict[str, Any]) -> dict[str, Any]:
     """Return safe catalogue fields; never expose private contract metadata."""
-    return {
+    result = {
         key: title[key]
         for key in (
             "id",
@@ -148,3 +148,6 @@ def public_title(title: dict[str, Any]) -> dict[str, Any]:
         )
         if key in title
     }
+    # Demo language metadata is a concept only; no media track is ready.
+    result["ready_audio_languages"] = []
+    return result
