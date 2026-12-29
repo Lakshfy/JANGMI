@@ -32,7 +32,7 @@ def test_r2_inspection_checks_size_type_and_container_signature(monkeypatch):
         def head_object(self, **kwargs):
             return {"ContentLength": 2048, "ContentType": "video/mp4", "ETag": '"abc"'}
         def get_object(self, **kwargs):
-            return {"Body": io.BytesIO(b"\\x00\\x00\\x00\\x18ftypisom" + b"0" * 48)}
+            return {"Body": io.BytesIO(bytes.fromhex("000000186674797069736f6d") + b"0" * 48)}
 
     monkeypatch.setattr(storage.boto3, "client", lambda **kwargs: FakeS3())
     backend = storage.R2StorageBackend(
