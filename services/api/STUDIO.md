@@ -39,3 +39,13 @@ is generated, and no output is claimed. Uploads are not enabled until private
 storage, file validation and signed access are implemented.
 
 Apply migration 001 before migration 002. No database provider is selected.
+
+
+## Provider-neutral storage contract
+
+`app/storage.py` defines the interface a private storage provider must implement:
+short-lived upload target creation, server-observed object inspection, and object
+deletion. The default backend raises `StorageNotConfigured` for every operation.
+This is intentional: no provider credentials, bucket, signed URL, upload endpoint,
+or media transfer is active. A future adapter must enforce private objects,
+short expiry, object-key ownership, content/size verification and deletion.
