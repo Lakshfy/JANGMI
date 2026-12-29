@@ -44,14 +44,14 @@ CREATE_JOB = text("""
     INSERT INTO dubbing_jobs (
         id, project_id, requested_by, source_asset_id, target_language_code
     )
-    SELECT :id, p.id, :requested_by, a.id, :target_language_code
+    SELECT :id, p.id, :requested_by, a.id, CAST(:target_language_code AS VARCHAR(12))
     FROM studio_projects p
     JOIN studio_assets a ON a.project_id = p.id
     WHERE p.id = :project_id
       AND p.owner_user_id = :owner_user_id
       AND p.source_authorized = TRUE
       AND p.processing_consent = TRUE
-      AND :target_language_code = ANY(p.target_language_codes)
+      AND CAST(:target_language_code AS VARCHAR(12)) = ANY(p.target_language_codes)
       AND a.id = :source_asset_id
       AND a.asset_role = 'source_video'
       AND a.asset_status = 'ready'
